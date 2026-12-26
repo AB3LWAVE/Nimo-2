@@ -295,6 +295,32 @@ export function DashboardView({
                 </button>
               );
             })}
+
+            <button
+              type="button"
+              onClick={() => onNavigate('studio')}
+              className="group text-left p-5 rounded-xl bg-white dark:bg-[#181B22] border border-slate-200 dark:border-[#2A303B] hover:border-slate-400 dark:hover:border-slate-500 transition-colors flex flex-col justify-between gap-4"
+            >
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="w-9 h-9 rounded-lg bg-slate-100 dark:bg-[#222731] flex items-center justify-center text-slate-700 dark:text-slate-200">
+                    <Layers className="w-4 h-4" />
+                  </div>
+                  <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-slate-900 dark:group-hover:text-slate-100 transition-colors" />
+                </div>
+                <h3 className="text-base font-semibold font-display text-slate-900 dark:text-slate-100">
+                  AI Tools
+                </h3>
+                <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                  Analyze PDF/Office docs, Google Search grounding, live transcription, live translation, semantic match, and rubric decisions.
+                </p>
+              </div>
+              <div className="pt-3 border-t border-slate-100 dark:border-[#232832] flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                <span className="truncate">Gemini Suite</span>
+                <span aria-hidden="true">·</span>
+                <span className="font-mono truncate">6 tools</span>
+              </div>
+            </button>
           </div>
         </section>
 

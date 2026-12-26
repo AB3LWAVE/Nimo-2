@@ -5,6 +5,7 @@ export type SessionTab =
   | 'code'
   | 'plan'
   | 'create'
+  | 'studio'
   | 'settings';
 export type AiModuleId = 'chat' | 'learn' | 'code' | 'plan' | 'create';
 export type LearnSubMode = 'language' | 'general';

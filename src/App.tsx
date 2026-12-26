@@ -17,6 +17,7 @@ import {
   Code2,
   Cpu,
   GraduationCap,
+  Layers,
   LayoutDashboard,
   LogIn,
   LogOut,
@@ -66,6 +67,7 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { HybridSettingsModal } from './components/HybridSettingsModal';
 import { LearnSession } from './components/LearnSession';
 import { PlanModule } from './components/PlanModule';
+import { StudioModule } from './components/StudioModule';
 import { SettingsScreen, type SettingsSectionId } from './components/SettingsScreen';
 import { logAppCheckDebugReport } from './utils/appCheckDebug';
 import {
@@ -85,6 +87,7 @@ const NAV_ITEMS: Array<{
   { id: 'code', label: 'Code', icon: Code2 },
   { id: 'plan', label: 'Plan', icon: CalendarRange },
   { id: 'create', label: 'Create', icon: Sparkles },
+  { id: 'studio', label: 'AI Tools', icon: Layers },
   { id: 'settings', label: 'Settings', icon: Settings },
 ];
 
@@ -96,6 +99,7 @@ function isValidSessionTab(value: unknown): value is SessionTab {
     value === 'code' ||
     value === 'plan' ||
     value === 'create' ||
+    value === 'studio' ||
     value === 'settings'
   );
 }
@@ -667,6 +671,8 @@ export default function App() {
                 onOpenApiSettings={() => openSettingsAt('api')}
               />
             )}
+
+            {activeSession === 'studio' && <StudioModule />}
 
             {activeSession === 'settings' && (
               <SettingsScreen

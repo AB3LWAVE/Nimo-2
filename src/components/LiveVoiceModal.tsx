@@ -321,8 +321,8 @@ export function LiveVoiceModal({
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400">
               {mode === 'language'
-                ? `${level} · Real-time audio via gemini-3.8-live`
-                : 'Real-time voice conversation via gemini-3.8-live'}
+                ? `${level} · Real-time audio via gemini-4-live`
+                : 'Real-time voice conversation via gemini-4-live'}
             </p>
           </div>
           <button

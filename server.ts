@@ -18,6 +18,11 @@ import {
   parseProviderConfigPayload,
   ProviderAdapterError,
 } from './server/providers.ts';
+import {
+  attachLiveTranscribeHandlers,
+  attachLiveTranslateHandlers,
+  registerGeminiSuiteRoutes,
+} from './server/geminiSuite.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -685,9 +690,32 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
     for (const model of candidateModels) {
       lastModel = model;
       try {
-        const client = model === 'gemini-3.5-transcribe' ? getServerAiV1Beta() : getServerAi();
+        if (model === 'gemini-3.5-transcribe') {
+          const interaction = await withRetry(() =>
+            getServerAiV1Beta().interactions.create({
+              model: 'gemini-3.5-transcribe',
+              input: [
+                {
+                  type: 'audio',
+                  data: audioRes.value!.data,
+                  mime_type: audioRes.value!.mimeType,
+                },
+                {
+                  type: 'text',
+                  text: promptText,
+                },
+              ],
+              store: false,
+            })
+          );
+          res.json({
+            transcript: (interaction.output_text ?? '').trim(),
+            modelUsed: model,
+          });
+          return;
+        }
         const response = await withRetry(() =>
-          client.models.generateContent({
+          getServerAi().models.generateContent({
             model,
             contents: {
               parts: [
@@ -1594,6 +1622,8 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
     }
   });
 
+  registerGeminiSuiteRoutes(app);
+
   // Catch-all JSON 404 for unknown /api routes before Vite/SPA fallback
   app.use('/api', (_req, res) => {
     res.status(404).json({ error: 'API route not found.' });
@@ -1618,17 +1648,59 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
     next(err);
   });
 
-  // HTTP server + WebSocket bridge for Gemini Live API (gemini-3.8-live via v1beta)
+  // HTTP server + WebSocket bridges for Gemini Live API (v1beta)
   const server = http.createServer(app);
   const wss = new WebSocketServer({
-    server,
-    path: '/ws/live',
+    noServer: true,
+    maxPayload: 256 * 1024,
+  });
+  const wssTranslate = new WebSocketServer({
+    noServer: true,
+    maxPayload: 256 * 1024,
+  });
+  const wssTranscribe = new WebSocketServer({
+    noServer: true,
     maxPayload: 256 * 1024,
   });
 
   const MAX_GLOBAL_WS_CLIENTS = 50;
   const MAX_WS_PER_IP = 5;
   const wsCountsByIp = new Map<string, number>();
+
+  attachLiveTranslateHandlers(wssTranslate, MAX_GLOBAL_WS_CLIENTS, MAX_WS_PER_IP);
+  attachLiveTranscribeHandlers(wssTranscribe, MAX_GLOBAL_WS_CLIENTS, MAX_WS_PER_IP);
+
+  server.on('upgrade', (req, socket, head) => {
+    const pathname = new URL(req.url || '/', 'http://localhost').pathname;
+    if (pathname === '/ws/live') {
+      wss.handleUpgrade(req, socket, head, (ws) => {
+        wss.emit('connection', ws, req);
+      });
+    } else if (pathname === '/ws/translate') {
+      wssTranslate.handleUpgrade(req, socket, head, (ws) => {
+        wssTranslate.emit('connection', ws, req);
+      });
+    } else if (pathname === '/ws/transcribe') {
+      wssTranscribe.handleUpgrade(req, socket, head, (ws) => {
+        wssTranscribe.emit('connection', ws, req);
+      });
+    } else {
+      socket.destroy();
+    }
+  });
+
+  server.on('close', () => {
+    for (const extra of [wssTranslate, wssTranscribe]) {
+      extra.clients.forEach((client) => {
+        try {
+          client.close();
+        } catch {
+          // Ignore
+        }
+      });
+      extra.close();
+    }
+  });
 
   wss.on('connection', async (clientWs: WebSocket, req) => {
     const forwarded = req.headers['x-forwarded-for'];
@@ -1723,13 +1795,16 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
       }
     });
 
+    const rawVoice = (url.searchParams.get('voice') || '').trim();
+    const voiceName = VOICE_NAME_PATTERN.test(rawVoice) ? rawVoice : 'Zephyr';
+
     try {
       const connectedSession = await getServerAiV1Beta().live.connect({
-        model: 'gemini-3.8-live',
+        model: 'gemini-4-live',
         config: {
           responseModalities: [Modality.AUDIO],
           speechConfig: {
-            voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Zephyr' } },
+            voiceConfig: { prebuiltVoiceConfig: { voiceName } },
           },
           inputAudioTranscription: {},
           outputAudioTranscription: {},
@@ -1738,7 +1813,7 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
         callbacks: {
           onopen: () => {
             if (!clientClosed && clientWs.readyState === WebSocket.OPEN) {
-              clientWs.send(JSON.stringify({ ready: true }));
+              clientWs.send(JSON.stringify({ ready: true, model: 'gemini-4-live' }));
             }
           },
           onmessage: (message: LiveServerMessage) => {
@@ -1764,7 +1839,7 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
           },
           onerror: (err: unknown) => {
             if (!clientClosed && clientWs.readyState === WebSocket.OPEN) {
-              const formatted = formatGeminiError(err, 'gemini-3.8-live');
+              const formatted = formatGeminiError(err, 'gemini-4-live');
               clientWs.send(JSON.stringify({ error: formatted.message }));
             }
           },
@@ -1792,7 +1867,7 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
       liveSession = connectedSession;
     } catch (err) {
       if (!clientClosed && clientWs.readyState === WebSocket.OPEN) {
-        const formatted = formatGeminiError(err, 'gemini-3.8-live');
+        const formatted = formatGeminiError(err, 'gemini-4-live');
         clientWs.send(JSON.stringify({ error: formatted.message }));
         clientWs.close();
       }
