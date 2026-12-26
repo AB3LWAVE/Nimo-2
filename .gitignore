@@ -1,0 +1,15 @@
+node_modules/
+build/
+dist/
+coverage/
+.DS_Store
+*.log
+.env
+.env*
+!.env.example
+.firebase/
+*.pem
+*.key
+*service-account*.json
+*.tsbuildinfo
+server.js
