@@ -23,6 +23,7 @@ import {
   attachLiveTranslateHandlers,
   registerGeminiSuiteRoutes,
 } from './server/geminiSuite.ts';
+import { registerElevenLabsRoutes } from './server/elevenLabs.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -1623,6 +1624,7 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
   });
 
   registerGeminiSuiteRoutes(app);
+  registerElevenLabsRoutes(app);
 
   // Catch-all JSON 404 for unknown /api routes before Vite/SPA fallback
   app.use('/api', (_req, res) => {

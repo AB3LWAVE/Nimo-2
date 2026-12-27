@@ -6,12 +6,14 @@ import {
   Languages,
   Mic,
   Network,
+  Volume2,
 } from 'lucide-react';
 import { DocsPanel, GroundedSearchPanel } from './studio/DocsAndSearchPanels';
 import { LiveTranslatePanel, TranscribePanel } from './studio/AudioLivePanels';
 import { DecisionsPanel, SmartMatchPanel } from './studio/EmbeddingsAndDecisionsPanels';
+import { ElevenLabsPanel } from './studio/ElevenLabsPanel';
 
-type StudioTabId = 'docs' | 'search' | 'transcribe' | 'translate' | 'match' | 'decide';
+type StudioTabId = 'docs' | 'search' | 'transcribe' | 'translate' | 'voices' | 'match' | 'decide';
 
 const STUDIO_TABS: Array<{
   id: StudioTabId;
@@ -22,6 +24,7 @@ const STUDIO_TABS: Array<{
   { id: 'search', label: 'Web Search', icon: Globe },
   { id: 'transcribe', label: 'Transcribe', icon: Mic },
   { id: 'translate', label: 'Live Translate', icon: Languages },
+  { id: 'voices', label: 'Voices', icon: Volume2 },
   { id: 'match', label: 'Smart Match', icon: Network },
   { id: 'decide', label: 'Sort & Score', icon: CheckSquare },
 ];
@@ -58,6 +61,7 @@ export function StudioModule() {
         {activeTab === 'search' && <GroundedSearchPanel />}
         {activeTab === 'transcribe' && <TranscribePanel />}
         {activeTab === 'translate' && <LiveTranslatePanel />}
+        {activeTab === 'voices' && <ElevenLabsPanel />}
         {activeTab === 'match' && <SmartMatchPanel />}
         {activeTab === 'decide' && <DecisionsPanel />}
       </div>
